@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// ===============================================================
+// Modèle de données supposé
+// ===============================================================
+//
+// dataBase/{id}, dataBase-dev/{id}
+//   - questions: list (entrées ajoutées/supprimées via arrayUnion/arrayRemove)
+//   Lecture publique (quiz), écriture réservée à l'admin.
+//
+// classement/{id}, classement-dev/{id}
+//   - classement: list<{ pseudo, score, note, timestamp }> (≤ TOP = 500)
+//   - lastUpdated: int (Date.now())
+//   Lecture publique. Mise à jour publique encadrée (ScoreFinal.jsx) :
+//   seules ces deux clés changent et la liste ne rétrécit pas.
+//   Création, remise à zéro (liste vide) et suppression : admin seulement.
+//
+// users/{userId} : document privé du propriétaire (non utilisé à ce jour).
+//
+// Tout le reste est refusé par défaut.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == 'kdk9Tw8NaDaqE0JNyTZwEAtdVBF2';
+    }
+
+    // Mise à jour du classement par un joueur (sans compte)
+    function isValidClassementUpdate() {
+      let next = request.resource.data;
+      return next.diff(resource.data).affectedKeys().hasOnly(['classement', 'lastUpdated'])
+        && next.classement is list
+        && next.classement.size() <= 500
+        && next.classement.size() >= resource.data.classement.size()
+        && next.lastUpdated is int;
+    }
+
+    match /users/{userId} {
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /dataBase/hz2fK3KpYDlCG7af12t9 {
+      allow read;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /dataBase-dev/ai2N9LrVwBWRSbF5tRnW {
+      allow read;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /classement/XXJ9yQ0slzmwKLLEr1fI {
+      allow read;
+      allow update: if isAdmin() || isValidClassementUpdate();
+      allow create, delete: if isAdmin();
+    }
+
+    match /classement-dev/b9bhjvrxdElmrAumoxZd {
+      allow read;
+      allow update: if isAdmin() || isValidClassementUpdate();
+      allow create, delete: if isAdmin();
+    }
+  }
+}

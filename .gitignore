@@ -28,3 +28,8 @@ yarn-error.log*
 # DataBase
 db.json
 
+
+# Firebase CLI
+.firebase/
+firebase-debug.log*
+firebase-debug.*.log*
