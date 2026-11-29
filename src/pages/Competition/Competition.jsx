@@ -19,9 +19,15 @@ function Competition() {
   const interfaceDivRef = useRef(null);
 
   /*AUDIO*/
-  const muteStorage = JSON.parse(localStorage.getItem('mute')) || false;
-  const correct = new Audio(correctURL);
-  const incorrect = new Audio(incorrectURL);
+  // Créés une seule fois par montage (sinon une requête mp3 à chaque rendu)
+  const audiosRef = useRef(null);
+  if (audiosRef.current === null) {
+    audiosRef.current = {
+      correct: new Audio(correctURL),
+      incorrect: new Audio(incorrectURL),
+    };
+  }
+  const { correct, incorrect } = audiosRef.current;
   const audios = [correct, incorrect];
 
   /***STATE HOOKS***/
@@ -35,7 +41,9 @@ function Competition() {
   const [displayPseudo, setDisplayPseudo] = useState(true);
   const [pseudo, setPseudo] = useState('');
   const [skewText, setSkewText] = useState('');
-  const [mute, setMute] = useState(muteStorage);
+  const [mute, setMute] = useState(
+    () => JSON.parse(localStorage.getItem('mute')) || false,
+  );
   const [minuteur, setMinuteur] = useState(null);
   const [startTime, setStartTime] = useState(null);
   const [point, setPoint] = useState(null);
@@ -123,6 +131,7 @@ function Competition() {
       setPoint('+' + newScore);
       setScore((prev) => prev + newScore);
       setSkewText('EXACT!');
+      correct.currentTime = 0;
       correct.play();
     } else {
       btns[index].classList.add('wrong');
@@ -132,6 +141,7 @@ function Competition() {
       setPoint(-MALUS);
       setScore((prev) => prev - MALUS);
       setSkewText('FAUX!');
+      incorrect.currentTime = 0;
       incorrect.play();
     }
 

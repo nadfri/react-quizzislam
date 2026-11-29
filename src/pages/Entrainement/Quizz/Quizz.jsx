@@ -28,9 +28,15 @@ function Quizz(props) {
   const skew = document.querySelector('.skew');
 
   /*AUDIO*/
-  const muteStorage = JSON.parse(localStorage.getItem('mute')) || false;
-  const correct = new Audio(correctURL);
-  const incorrect = new Audio(incorrectURL);
+  // Créés une seule fois par montage (sinon une requête mp3 à chaque rendu)
+  const audiosRef = useRef(null);
+  if (audiosRef.current === null) {
+    audiosRef.current = {
+      correct: new Audio(correctURL),
+      incorrect: new Audio(incorrectURL),
+    };
+  }
+  const { correct, incorrect } = audiosRef.current;
   const audios = [correct, incorrect];
 
   /*DATAS*/
@@ -73,7 +79,9 @@ function Quizz(props) {
   const [displayNotes, setDisplayNote] = useState(false);
   const [displayFormError, setDisplayFormError] = useState(false);
   const [skewText, setSkewText] = useState('');
-  const [mute, setMute] = useState(muteStorage);
+  const [mute, setMute] = useState(
+    () => JSON.parse(localStorage.getItem('mute')) || false,
+  );
   const reponses = useRef();
 
   /***USE EFFECT***/
@@ -146,12 +154,14 @@ function Quizz(props) {
       btns[choice].classList.add('right');
       setSkewText('EXACT!');
       skew.classList.add('green');
+      correct.currentTime = 0;
       correct.play();
     } else {
       btns[choice].classList.add('wrong');
       btns[reponse - 1].classList.add('right');
       setSkewText('FAUX!');
       skew.classList.add('red');
+      incorrect.currentTime = 0;
       incorrect.play();
     }
 
