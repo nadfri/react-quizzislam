@@ -5,7 +5,7 @@ import { FaChevronRight, FaGamepad, FaTrophy } from 'react-icons/fa';
 import RecapErreurs from './RecapErreurs';
 
 function Notes(props) {
-	const { score, maxQuestions, erreurs } = props;
+	const { score, maxQuestions, erreurs, themeLabel } = props;
 	const { theme, niveau } = props.params;
 	const [afficherErreurs, setAfficherErreurs] = useState(false);
 	const boutonErreurs = useRef(null);
@@ -33,18 +33,10 @@ function Notes(props) {
 	}
 
 	let couleur, texte, background;
-	const conversion = {
+	const niveaux = {
 		1: 'Débutant',
 		2: 'Intermédiaire',
 		3: 'Expert',
-		prophete: 'Muhammad ﷺ ',
-		coran: 'Coran',
-		histoire: 'Histoire',
-		lesprophetes: 'Les Prophetes',
-		Jurisprudence: 'Jurisprudence',
-		textes: 'Textes',
-		compagnons: 'Compagnons',
-		culture: 'Culture',
 	};
 
 	switch (true) {
@@ -90,8 +82,8 @@ function Notes(props) {
 				</div>
 
 				<div className='skews'>
-					<div className='skew'>{conversion[theme]}</div>
-					<div className='skew'>{conversion[niveau] || 'TOUT'}</div>
+					{themeLabel && <div className='skew'>{themeLabel}</div>}
+					<div className='skew'>{niveaux[niveau] || 'TOUT'}</div>
 				</div>
 			</div>
 			<div className={`texte ${background}`}>{texte}</div>
@@ -118,6 +110,7 @@ function Notes(props) {
 					</button>
 				)}
 			</div>
+			{props.children}
 		</div>
 	);
 }

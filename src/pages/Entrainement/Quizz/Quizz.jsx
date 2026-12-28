@@ -230,6 +230,8 @@ function Quizz(props) {
     for (let audio of audios) audio.muted = mute;
   };
 
+  const speaker = <Speaker toggleMute={toggleMute} mute={mute} />;
+
   /***RENDU JSX***/
   return (
     <div className='Quizz' style={{ backgroundImage: `url(${background[theme]})` }}>
@@ -239,10 +241,12 @@ function Quizz(props) {
           score={score}
           maxQuestions={maxQuestions}
           erreurs={erreurs}
+          themeLabel={conversion[theme]}
           params={props.match.params}
-        />
+        >
+          {speaker}
+        </Notes>
       )}
-      <Speaker toggleMute={toggleMute} mute={mute} />
 
       {!loader && maxQuestions === 0 && (
         <p role='status'>Aucune question disponible pour ce niveau.</p>
@@ -303,6 +307,7 @@ function Quizz(props) {
 					</div> */}
         </>
       )}
+      {!displayNotes && speaker}
       {displayFormError && (
         <FormError
           question={state[countQuestion]}

@@ -1,3 +1,7 @@
+.Speaker-slot {
+  block-size: 3rem;
+}
+
 .Speaker {
   position: absolute;
   bottom: calc(var(--app-nav-size) + 0.25rem);

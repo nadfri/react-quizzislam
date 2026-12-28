@@ -14,7 +14,7 @@ test('révise les erreurs du quiz terminé, sans les reporter au niveau suivant'
     ...Array.from({ length: 20 }, (_, index) => {
       const numero = index + 1;
       return {
-        theme: 'coran',
+        theme: 'jurisprudence',
         niveau: '1',
         question: `Question du quiz ${numero}`,
         choix: [`Mauvaise réponse ${numero}`, `Autre réponse ${numero}`, '', `Réponse correcte ${numero}`],
@@ -23,7 +23,7 @@ test('révise les erreurs du quiz terminé, sans les reporter au niveau suivant'
       };
     }),
     ...[21, 22].map((numero) => ({
-      theme: 'coran',
+      theme: 'jurisprudence',
       niveau: '2',
       question: `Question du quiz ${numero}`,
       choix: [`Mauvaise réponse ${numero}`, numero === 21 ? '' : `Réponse correcte ${numero}`],
@@ -48,7 +48,7 @@ test('révise les erreurs du quiz terminé, sans les reporter au niveau suivant'
   }
 
   try {
-    window.history.replaceState(null, '', '/entrainement/quizz/coran/1');
+    window.history.replaceState(null, '', '/entrainement/quizz/jurisprudence/1');
     render(<App />);
     await screen.findByText('Question du quiz 1');
     const bonnesReponses = [4, 8, 12, 16, 19];
@@ -60,6 +60,7 @@ test('révise les erreurs du quiz terminé, sans les reporter au niveau suivant'
 
     const revoir = screen.getByRole('button', { name: 'Revoir mes 15 erreurs' });
     expect(screen.getByText('5', { exact: true })).toBeVisible();
+    expect(screen.getByText('Jurisprudence', { exact: true })).toBeVisible();
     fireEvent.click(revoir);
     const recap = screen.getByRole('region', { name: 'Mes erreurs' });
     expect(within(recap).getByRole('heading', { name: 'Mes erreurs (15 sur 20)' })).toBeVisible();
