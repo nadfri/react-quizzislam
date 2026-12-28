@@ -12,11 +12,9 @@ import { randomize } from '../../utils/randomize';
 import { DB_ID, BONUS, DATABASE, MALUS, MIN_POINT } from '../../utils/constants';
 
 function Competition() {
-  /***GLOBAL VARIABLES***/
-  /*DOM*/
-  let btns = document.querySelectorAll('button');
-  let skews = document.querySelectorAll('.skew');
   const interfaceDivRef = useRef(null);
+  const scoreRef = useRef(null);
+  const transitionRef = useRef(null);
 
   /*AUDIO*/
   // Créés une seule fois par montage (sinon une requête mp3 à chaque rendu)
@@ -36,7 +34,7 @@ function Competition() {
   const [originalQuestions, setOriginalQuestions] = useState(null);
   const [countQuestion, setcountQuestion] = useState(0);
   const [score, setScore] = useState(0);
-  const [loader, setLoader] = useState(false);
+  const [chargementQuestions, setChargementQuestions] = useState('pending');
   const [displayQuizz, setDisplayQuizz] = useState(true);
   const [displayPseudo, setDisplayPseudo] = useState(true);
   const [pseudo, setPseudo] = useState('');
@@ -48,80 +46,83 @@ function Competition() {
   const [startTime, setStartTime] = useState(null);
   const [point, setPoint] = useState(null);
   const [goodReponse, setGoodreponse] = useState(0);
+  const [erreurs, setErreurs] = useState([]);
 
   /***Chargement des bases de données***/
   useEffect(() => {
-    loadQuestions();
-  }, []);
+    if (chargementQuestions !== 'pending') return;
 
-  const loadQuestions = () => {
-    setLoader(true);
-    // Si les questions sont déjà chargées, on ne les recharge pas
-    if (originalQuestions) {
-      const questions = randomize([...originalQuestions]);
-      setState(questions);
-      setLoader(false);
-      return;
-    }
-
-    // Première chargement des Questions depuis Firebase
+    let active = true;
     db.collection(DATABASE)
       .doc(DB_ID)
       .get()
       .then((doc) => {
-        setLoader(false);
-        const questions = doc.data().questions;
+        if (!active) return;
+        const questions = doc.data()?.questions;
+        if (!Array.isArray(questions) || questions.length === 0) {
+          throw new Error('Aucune question disponible en compétition.');
+        }
         setOriginalQuestions(questions);
         setState(randomize([...questions]));
+        setStartTime(Date.now());
+        setChargementQuestions('ready');
       })
-      .catch((err) => console.log('Erreur FireBase: ', err));
-  };
+      .catch((err) => {
+        if (!active) return;
+        console.error('Erreur de chargement des questions de compétition :', err);
+        setChargementQuestions('error');
+      });
+
+    return () => { active = false; };
+  }, [chargementQuestions]);
+
+  useEffect(() => () => clearTimeout(transitionRef.current), []);
 
   // Fonction pour réinitialiser la partie
   const restartGame = () => {
     setcountQuestion(0);
     setScore(0);
     setGoodreponse(0);
+    setErreurs([]);
     setSkewText('');
     setPoint(null);
     setMinuteur('start');
     setStartTime(Date.now());
 
-    // Réorganiser les questions au lieu de les recharger
-    if (originalQuestions) {
-      setState(randomize([...originalQuestions]));
-    } else {
-      loadQuestions();
-    }
+    setState(randomize([...originalQuestions]));
   };
 
   /***GESTION DES CHOIX DES REPONSES***/
   /*Affichage des choix*/
-  const displayChoice = state[countQuestion]?.choix
-    .filter((choice) => choice !== '')
-    .map((choice, index) => (
-      <button key={index} onClick={() => handleChoice(index)} className='choice'>
-        {choice}
+  const questionCourante = state[countQuestion];
+  const displayChoice = questionCourante?.choix
+    .map((texte, index) => ({ texte, index }))
+    .filter(({ texte }) => texte !== '')
+    .map(({ texte, index }) => (
+      <button key={index} onClick={(event) => handleChoice(index, event.currentTarget)} className='choice'>
+        {texte}
       </button>
     ));
 
   /*Validation du choix*/
-  const handleChoice = (index) => {
-    btns = document.querySelectorAll('button');
+  const handleChoice = (index, boutonChoisi) => {
+    if (boutonChoisi.classList.contains('disabled')) return;
+    const interfaceDiv = interfaceDivRef.current;
+    const btns = interfaceDiv.querySelectorAll('.choice');
     btns.forEach((btn) => btn.classList.add('disabled'));
 
-    const doublePoint = state[countQuestion].private ? 2 : 1;
+    const doublePoint = questionCourante.private ? 2 : 1;
 
     const endTime = Date.now();
-    const reponse = Number(state[countQuestion].reponse);
+    const bonneReponse = Number(questionCourante.reponse) - 1;
 
-    skews = document.querySelectorAll('.skew');
+    const skews = scoreRef.current.querySelectorAll('.skew');
     skews[0].classList.add('slideSkew');
     skews[1].classList.add('slideSkew');
 
-    if (index + 1 === reponse) {
+    if (index === bonneReponse) {
       setGoodreponse((prev) => ++prev);
-      btns[index].classList.add('right');
+      boutonChoisi.classList.add('right');
       skews[0].classList.add('green');
       skews[1].classList.add('green');
 
@@ -134,7 +135,18 @@ function Competition() {
       correct.currentTime = 0;
       correct.play();
     } else {
-      btns[index].classList.add('wrong');
+      const correction = questionCourante.choix[bonneReponse];
+      setErreurs((precedentes) => [
+        ...precedentes,
+        {
+          numero: countQuestion + 1,
+          question: questionCourante.question,
+          reponseDonnee: questionCourante.choix[index],
+          bonneReponse: correction?.trim() ? correction : 'Non renseignée',
+          info: questionCourante.info,
+        },
+      ]);
+      boutonChoisi.classList.add('wrong');
       skews[0].classList.add('red');
       skews[1].classList.add('red');
 
@@ -145,29 +157,23 @@ function Competition() {
       incorrect.play();
     }
 
-    setTimeout(suivant, 800);
-  };
-
-  /***QUESTION SUIVANTE***/
-  const suivant = () => {
-    const interfaceDiv = interfaceDivRef.current;
-
-    if (interfaceDiv) {
-      btns.forEach((btn) => (btn.className = 'choice'));
-
+    transitionRef.current = setTimeout(() => {
       interfaceDiv.classList.replace('slideIn', 'slideOut');
 
-      setTimeout(() => {
+      transitionRef.current = setTimeout(() => {
         setcountQuestion((count) => count + 1);
-
+        btns.forEach((btn) => (btn.className = 'choice'));
         interfaceDiv.classList.replace('slideOut', 'slideIn');
-
         setStartTime(Date.now());
-
         skews[0].className = 'skew';
         skews[1].className = 'skew point';
       }, 300);
-    }
+    }, 800);
+  };
+
+  const terminerPartie = () => {
+    clearTimeout(transitionRef.current);
+    setMinuteur('end');
   };
 
   /***GESTION DE L'AUDIO***/
@@ -193,30 +199,35 @@ function Competition() {
     <div className='Competition'>
       {displayPseudo && <Pseudo startGame={startGame} />}
 
-      {displayQuizz && minuteur === 'start' && (
+      {minuteur === 'start' && chargementQuestions === 'pending' && <Loader />}
+      {minuteur === 'start' && chargementQuestions === 'error' && (
+        <div className='question-load-error'>
+          <p role='alert'>Impossible de charger les questions.</p>
+          <button type='button' onClick={() => setChargementQuestions('pending')}>Réessayer</button>
+        </div>
+      )}
+      {displayQuizz && minuteur === 'start' && chargementQuestions === 'ready' && (
         <>
-          {loader && <Loader />}
-          <Speaker toggleMute={toggleMute} mute={mute} />
-
           <div className='etat'>
-            <div className='score-container'>
+            <div className='score-container' ref={scoreRef}>
               <div className='score'>{score}</div>
               <div className='skew'>{skewText}</div>
               <div className='skew point'>{point}</div>
             </div>
 
-            <ProgressBar over={() => setMinuteur('end')} mute={mute} />
+            <ProgressBar over={terminerPartie} mute={mute} />
           </div>
 
           <div className='interfaceDiv slideIn' ref={interfaceDivRef}>
             <fieldset>
               <legend>
-                Question {countQuestion + 1} {state[countQuestion]?.private && <Double />}
+                Question {countQuestion + 1} {questionCourante?.private && <Double />}
               </legend>
-              <p>{state[countQuestion].question}</p>
+              <p>{questionCourante?.question}</p>
             </fieldset>
             <div className='container-choix'>{displayChoice}</div>
           </div>
+          <Speaker toggleMute={toggleMute} mute={mute} />
         </>
       )}
 
@@ -224,8 +235,9 @@ function Competition() {
         <ScoreFinal
           pseudo={pseudo}
           score={score}
-          maxQuestions={countQuestion}
+          maxQuestions={goodReponse + erreurs.length}
           goodReponse={goodReponse}
+          erreurs={erreurs}
           mute={mute}
           onRestart={restartGame}
         />

@@ -5,6 +5,15 @@
   background-size: cover;
   position: relative;
 
+  .question-load-error {
+    margin: 20px 10px;
+    padding: 10px;
+    border-radius: 5px;
+    background-color: rgba(211, 224, 234, 0.9);
+    color: #191919;
+    text-align: center;
+  }
+
   .etat {
     display: flex;
     justify-content: space-between;

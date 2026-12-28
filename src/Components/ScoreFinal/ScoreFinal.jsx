@@ -1,5 +1,5 @@
 import './ScoreFinal.scss';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { db } from '../../firebase';
 import bellURL from '../../Sounds/bell.mp3';
 import Loader from './../Loader/Loader';
@@ -8,11 +8,22 @@ import { FaTrophy } from 'react-icons/fa';
 import ListClassement from '../ListClassement/ListClassement';
 import { CLASSEMENT, CLASSEMENT_ID, TOP } from '../../utils/constants';
 import ScrollTop from '../ScrollTop/ScrollTop';
+import RecapErreurs from '../Notes/RecapErreurs';
 
 function ScoreFinal(props) {
   let couleur, Texte, background;
 
-  const { goodReponse, maxQuestions, score, pseudo, onRestart } = props;
+  const { goodReponse, maxQuestions, score, pseudo, onRestart, erreurs } = props;
+  const [afficherErreurs, setAfficherErreurs] = useState(false);
+  const boutonErreurs = useRef(null);
+  const retourAuResultat = useRef(false);
+
+  useEffect(() => {
+    if (!afficherErreurs && retourAuResultat.current) {
+      boutonErreurs.current.focus();
+      retourAuResultat.current = false;
+    }
+  }, [afficherErreurs]);
 
   const note = `${goodReponse}/${maxQuestions}`;
 
@@ -21,11 +32,12 @@ function ScoreFinal(props) {
 
   const [classementFinal, setClassementFinal] = useState([]);
   const [rank, setRank] = useState(null);
-  const [loader, setLoader] = useState(true);
+  const [loader, setLoader] = useState(() => isScorePositif && navigator.onLine);
   const [notBetter, setNotBetter] = useState(false);
   const [oldScore, setOldScore] = useState(null);
   const [offline, setOffline] = useState(false);
   const [updateError, setUpdateError] = useState(false);
+  const afficherClassement = !loader && !updateError && rank > 0;
 
   const offlineText = (
     <div className='colorRed'>
@@ -192,6 +204,11 @@ function ScoreFinal(props) {
   }
 
   switch (true) {
+    case loader:
+      Texte = 'Chargement du classement…';
+      background = 'backNeutral';
+      break;
+
     // Cas pour les scores négatifs ou nuls
     case !isScorePositif:
       Texte = (
@@ -212,6 +229,11 @@ function ScoreFinal(props) {
       background = 'backRed';
       break;
 
+    case offline:
+      Texte = offlineText;
+      background = 'backRed';
+      break;
+
     case notBetter === true:
       Texte = (
         <div>
@@ -229,7 +251,6 @@ function ScoreFinal(props) {
         <div>
           Machallah <span className='colorBlue'>{pseudo}</span>!
           <div className='align-center'>Tu es {rank}ème</div>
-          {offline && offlineText}
         </div>
       );
       background = 'backGreen';
@@ -241,7 +262,6 @@ function ScoreFinal(props) {
           Machallah <span className='colorBlue'>{pseudo}!</span>
           <div className='align-center'>
             Tu es 1er <FaTrophy className='icon' />
-            {offline && offlineText}
           </div>
         </div>
       );
@@ -255,7 +275,6 @@ function ScoreFinal(props) {
           <div className='align-center'>
             Tu es 2ème <FaTrophy className='icon' />
           </div>
-          {offline && offlineText}
         </div>
       );
       background = 'backGreen';
@@ -268,7 +287,6 @@ function ScoreFinal(props) {
           <div className='align-center'>
             Tu es 3ème <FaTrophy className='icon' />
           </div>
-          {offline && offlineText}
         </div>
       );
       background = 'backGreen';
@@ -287,42 +305,62 @@ function ScoreFinal(props) {
 
   return (
     <>
-      {loader ? (
-        <Loader />
-      ) : (
-        <div className='ScoreFinal'>
-          <div className='header'>
-            <div className='skews'>
-              <div className='skew pseudo'>{pseudo}</div>
-              <div className='skew score'>{score}</div>
-            </div>
-            <div className='note-container'>
-              <span className={`note ${couleur}`}>{goodReponse}</span> /{maxQuestions}
-            </div>
+      <div className='ScoreFinal' hidden={afficherErreurs}>
+        <div className='header'>
+          <div className='skews'>
+            <div className='skew pseudo'>{pseudo}</div>
+            <div className='skew score'>{score}</div>
           </div>
-          <div className={`texte ${background}`}>{Texte}</div>
-          <div className='links'>
-            <button className='btn-replay' onClick={onRestart}>
-              Rejouer
-            </button>
-
-            {rank && <a href='#userID'>Voir Ton Classement</a>}
-
-            <Share TOP={TOP} />
-
-            {rank && (
-              <ListClassement
-                pseudo={pseudo}
-                score={score}
-                classement={classementFinal}
-              />
+          <div className='note-container'>
+            {maxQuestions > 0 ? (
+              <><span className={`note ${couleur}`}>{goodReponse}</span> /{maxQuestions}</>
+            ) : (
+              <span className='note-empty'>Aucune réponse donnée</span>
             )}
           </div>
-
-          {classementFinal && <ScrollTop />}
-
-          <audio id='bell' src={bellURL} autoPlay muted={props.mute} />
         </div>
+        <div className={`texte ${background}`} aria-live='polite'>{Texte}</div>
+        <div className='links'>
+          <button className='btn-replay' onClick={onRestart} disabled={loader}>
+            Rejouer
+          </button>
+
+          {afficherClassement && <a href='#userID'>Voir Ton Classement</a>}
+
+          <Share TOP={TOP} />
+
+          {erreurs.length > 0 && (
+            <button type='button' className='recap-trigger' ref={boutonErreurs} onClick={() => setAfficherErreurs(true)}>
+              Revoir mes erreurs
+            </button>
+          )}
+
+          {loader && (
+            <div className='ranking-loader' aria-hidden='true'>
+              <Loader withBackdrop={false} />
+            </div>
+          )}
+          {afficherClassement && (
+            <ListClassement
+              pseudo={pseudo}
+              score={score}
+              classement={classementFinal}
+            />
+          )}
+        </div>
+
+        {afficherClassement && <ScrollTop />}
+        {!loader && <audio id='bell' src={bellURL} autoPlay muted={props.mute} />}
+      </div>
+      {afficherErreurs && (
+        <RecapErreurs
+          erreurs={erreurs}
+          maxQuestions={maxQuestions}
+          onRetour={() => {
+            retourAuResultat.current = true;
+            setAfficherErreurs(false);
+          }}
+        />
       )}
     </>
   );

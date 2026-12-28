@@ -28,6 +28,12 @@
       bottom: 0.2rem;
     }
 
+    .note-empty {
+      padding: 10px;
+      font-size: 1rem;
+      text-align: center;
+    }
+
     .skews {
       animation: slideIn 0.7s forwards;
       width: 100%;
@@ -128,6 +134,9 @@
   .backGreen {
     background-color: rgba(137, 245, 186, 0.7);
   }
+  .backNeutral {
+    background-color: rgba(211, 224, 234, 0.9);
+  }
 
   .links {
     display: flex;
@@ -137,7 +146,8 @@
     margin-top: 10px;
 
     a,
-    .btn-replay {
+    .btn-replay,
+    .recap-trigger {
       width: 80%;
       max-width: 300px;
       margin: 10px;
@@ -153,6 +163,20 @@
       &:active,
       &:hover {
         background-color: #0b5b84;
+      }
+    }
+
+    .recap-trigger {
+      min-height: 44px;
+    }
+
+    .ranking-loader .Loader {
+      position: static;
+      block-size: 3rem;
+
+      img {
+        inline-size: 3rem;
+        block-size: 3rem;
       }
     }
   }

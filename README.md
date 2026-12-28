@@ -23,8 +23,9 @@ Cette application de quiz éducatif sur l'Islam permet aux utilisateurs d'approf
 - 🎯 **Différents niveaux de difficulté** : Débutant, Intermédiaire, Expert
 - 📚 **Catégories variées** : Coran, Histoire, Muhammad ﷺ, Les Prophètes, Jurisprudence, Textes en Islam, Les Compagnons, Culture Générale
 - 🧠 **Base de connaissances riche** : Environ 1000 questions avec explications détaillées pour chaque réponse
-- **Récapitulatif en entraînement** : à la fin du quiz, retrouve tes réponses incorrectes, les bonnes réponses et les explications disponibles. Le récap suit le défilement normal de la page et le bouton de retour reste accessible, même quand le menu du bas se masque.
-- 🏆 **Tableau des meilleurs scores** : Comparez vos résultats avec d'autres joueurs
+- **Récapitulatif en entraînement et en compétition** : après le quiz, retrouve tes réponses incorrectes, les bonnes réponses et les explications disponibles. En compétition, seules les réponses données avant la fin du chrono sont prises en compte. Le bouton de retour reste accessible même quand le menu du bas se masque.
+- 🏆 **Tableau des meilleurs scores** : le score de compétition s’affiche dès la fin du quiz, puis le classement apparaît une fois chargé.
+- ⏱️ **Chrono de compétition** : il démarre une fois les questions chargées. Si le chargement échoue, il est possible de réessayer sans relancer la partie.
 
 ## 🛠️ Technologies utilisées
 
