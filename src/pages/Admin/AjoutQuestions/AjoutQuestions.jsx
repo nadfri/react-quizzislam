@@ -5,6 +5,7 @@ import Modal from '../../../Components/Modal/Modal';
 import { Link } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { DB_ID, DATABASE } from '../../../utils/constants';
+import { hasCorrectAnswer } from '../../../utils/hasCorrectAnswer';
 
 function AjoutQuestions() {
   //State
@@ -18,6 +19,8 @@ function AjoutQuestions() {
   const [info, setInfo] = useState('');
 
   const [displayModal, setDisplayModal] = useState(false);
+  const [erreurReponse, setErreurReponse] = useState(false);
+  const reponseValide = hasCorrectAnswer({ choix, reponse });
 
   //Chargement de la base de donnée
   useEffect(() => {
@@ -48,6 +51,10 @@ function AjoutQuestions() {
   //Soumission du Formulaire
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!reponseValide) {
+      setErreurReponse(true);
+      return;
+    }
 
     const newQuestion = {
       id: uuidv4(),
@@ -68,6 +75,7 @@ function AjoutQuestions() {
       .update({ questions: fireTab.arrayUnion(newQuestion) });
 
     setDisplayModal(true);
+    setErreurReponse(false);
 
     setTheme('');
     setNiveau('');
@@ -262,6 +270,9 @@ function AjoutQuestions() {
             />
             <label htmlFor='rep4'>#4</label>
           </span>
+          {erreurReponse && !reponseValide && (
+            <p role='alert'>La bonne réponse doit correspondre à un choix non vide.</p>
+          )}
         </fieldset>
 
         <fieldset>

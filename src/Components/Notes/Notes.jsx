@@ -1,12 +1,37 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './Notes.scss';
 import { Link } from 'react-router-dom';
-import { FaGamepad } from 'react-icons/fa';
-import { FaTrophy } from 'react-icons/fa';
+import { FaChevronRight, FaGamepad, FaTrophy } from 'react-icons/fa';
+import RecapErreurs from './RecapErreurs';
 
 function Notes(props) {
-	const { score, maxQuestions } = props;
+	const { score, maxQuestions, erreurs } = props;
 	const { theme, niveau } = props.params;
+	const [afficherErreurs, setAfficherErreurs] = useState(false);
+	const boutonErreurs = useRef(null);
+	const retourAuResultat = useRef(false);
+	const nombreErreurs = erreurs.length;
+
+	useEffect(() => {
+		if (!afficherErreurs && retourAuResultat.current) {
+			boutonErreurs.current.focus();
+			retourAuResultat.current = false;
+		}
+	}, [afficherErreurs]);
+
+	if (afficherErreurs) {
+		return (
+			<RecapErreurs
+				erreurs={erreurs}
+				maxQuestions={maxQuestions}
+				onRetour={() => {
+					retourAuResultat.current = true;
+					setAfficherErreurs(false);
+				}}
+			/>
+		);
+	}
+
 	let couleur, texte, background;
 	const conversion = {
 		1: 'Débutant',
@@ -86,6 +111,12 @@ function Notes(props) {
 					<span>Compétition</span>
 					<FaTrophy className='icon trophy' />
 				</Link>
+				{nombreErreurs > 0 && (
+					<button type='button' className='recap-trigger' ref={boutonErreurs} onClick={() => setAfficherErreurs(true)}>
+						<span>{nombreErreurs === 1 ? 'Revoir mon erreur' : `Revoir mes ${nombreErreurs} erreurs`}</span>
+						<FaChevronRight aria-hidden='true' />
+					</button>
+				)}
 			</div>
 		</div>
 	);

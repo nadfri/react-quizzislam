@@ -86,7 +86,8 @@
     animation: slideToLeft 0.7s forwards;
     margin-top: 10px;
 
-    a {
+    a,
+    .recap-trigger {
       width: 75%;
       max-width: 300px;
       margin: 10px;
@@ -115,5 +116,22 @@
 
   .trophy {
     color: gold;
+  }
+
+  .links .recap-trigger {
+    min-height: 44px;
+    margin-top: 5px;
+    text-align: left;
+  }
+
+  @media (max-width: 480px) and (max-height: 650px) {
+    .header .score {
+      width: 112px;
+      height: 112px;
+      margin-bottom: 12px;
+    }
+
+    .texte { font-size: 1.1rem; }
+    .links a { margin-block: 7px; }
   }
 }

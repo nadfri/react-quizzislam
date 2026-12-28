@@ -20,12 +20,11 @@ import correctURL from '../../../Sounds/correct.mp3';
 import incorrectURL from '../../../Sounds/incorrect.mp3';
 import { DB_ID, DATABASE } from '../../../utils/constants';
 import { randomize } from '../../../utils/randomize';
+import { hasCorrectAnswer } from '../../../utils/hasCorrectAnswer';
 
 function Quizz(props) {
-  /*DOM*/
-  const btns = document.querySelectorAll('button');
-  const interfaceDiv = document.querySelector('.interfaceDiv');
-  const skew = document.querySelector('.skew');
+  const interfaceRef = useRef(null);
+  const skewRef = useRef(null);
 
   /*AUDIO*/
   // Créés une seule fois par montage (sinon une requête mp3 à chaque rendu)
@@ -67,10 +66,11 @@ function Quizz(props) {
   };
 
   /***STATE HOOKS***/
-  const [state, setState] = useState([{ choix: [] }]);
+  const [state, setState] = useState([]);
   const [countQuestion, setcountQuestion] = useState(0);
   const [maxQuestions, setMaxQuestions] = useState(20);
   const [score, setScore] = useState(0);
+  const [erreurs, setErreurs] = useState([]);
   const [choice, setChoice] = useState(null);
   const [loader, setLoader] = useState(false);
   const [diplayBtnValider, setdiplayBtnValider] = useState(false);
@@ -86,9 +86,10 @@ function Quizz(props) {
 
   /***USE EFFECT***/
   const resetQuizz = () => {
-    setState([{ choix: [] }]);
+    setState([]);
     setcountQuestion(0);
     setScore(0);
+    setErreurs([]);
     setChoice(null);
     setdiplayBtnValider(false);
     setdiplayBtnSuivant(false);
@@ -105,18 +106,17 @@ function Quizz(props) {
       .doc(DB_ID)
       .get()
       .then((doc) => {
-        setLoader(false);
-        //console.log(doc.data().questions.filter((question) => question.theme === theme));
-        const questions = randomize(
-          doc
-            .data()
-            .questions.filter(
-              (question) =>
-                question.theme === theme &&
-                (niveau === '4' || question.niveau === niveau) &&
-                !question.private,
-            ),
+        const questionsDuNiveau = doc.data().questions.filter(
+          (question) =>
+            question.theme === theme &&
+            (niveau === '4' || question.niveau === niveau) &&
+            !question.private,
         );
+        const questions = randomize(questionsDuNiveau.filter(hasCorrectAnswer));
+        const questionsEcartees = questionsDuNiveau.length - questions.length;
+        if (questionsEcartees > 0) {
+          console.warn(`Entraînement (${theme}/${niveau}) : ${questionsEcartees} question(s) sans bonne réponse écartée(s).`);
+        }
 
         reponses.current = questions;
         const questionsSansRep = questions.map(({ reponse, ...rest }) => rest);
@@ -126,6 +126,7 @@ function Quizz(props) {
         setMaxQuestions(
           niveau === '4' ? questions.length : Math.min(questions.length, 20),
         );
+        setLoader(false);
       })
       .catch((err) => console.log(err));
   }, [theme, niveau]);
@@ -136,29 +137,44 @@ function Quizz(props) {
     setdiplayBtnValider(true);
   };
 
-  const displayChoice = state[countQuestion].choix
-    .filter((choice) => choice !== '')
-    .map((choice, index) => (
-      <button key={index} onClick={() => handleChoice(index)} className='choice'>
-        {choice}
-      </button>
-    ));
+  const questionCourante = state[countQuestion];
+  const choixVisibles = (questionCourante?.choix ?? [])
+    .map((texte, index) => ({ texte, index }))
+    .filter(({ texte }) => texte !== '');
+  const displayChoice = choixVisibles.map(({ texte, index }) => (
+    <button key={index} onClick={() => handleChoice(index)} className='choice'>
+      {texte}
+    </button>
+  ));
 
   /***VALIDATION DES REPONSES***/
   const valider = () => {
-    //const reponse = Number(state[countQuestion].reponse);
-    const reponse = Number(reponses.current[countQuestion].reponse);
+    const bonneReponse = Number(reponses.current[countQuestion].reponse) - 1;
+    const btns = interfaceRef.current.querySelectorAll('.choice');
+    const boutonChoisi = btns[choixVisibles.findIndex(({ index }) => index === choice)];
+    const boutonCorrect = btns[choixVisibles.findIndex(({ index }) => index === bonneReponse)];
+    const skew = skewRef.current;
     skew.classList.add('slideSkew');
-    if (choice + 1 === reponse) {
+    if (choice === bonneReponse) {
       setScore((prev) => ++prev);
-      btns[choice].classList.add('right');
+      boutonCorrect.classList.add('right');
       setSkewText('EXACT!');
       skew.classList.add('green');
       correct.currentTime = 0;
       correct.play();
     } else {
-      btns[choice].classList.add('wrong');
-      btns[reponse - 1].classList.add('right');
+      setErreurs((precedentes) => [
+        ...precedentes,
+        {
+          numero: countQuestion + 1,
+          question: questionCourante.question,
+          reponseDonnee: questionCourante.choix[choice],
+          bonneReponse: questionCourante.choix[bonneReponse],
+          info: questionCourante.info,
+        },
+      ]);
+      boutonChoisi.classList.add('wrong');
+      boutonCorrect.classList.add('right');
       setSkewText('FAUX!');
       skew.classList.add('red');
       incorrect.currentTime = 0;
@@ -167,14 +183,16 @@ function Quizz(props) {
 
     for (let btn of btns) {
       btn.classList.add('disabled', 'dezoom');
-      setTimeout(() => (btn.style.display = 'none'), 200);
     }
 
     setTimeout(() => {
-      btns[choice].style.display = '';
-      btns[reponse - 1].style.display = '';
-      btns[choice].classList.replace('dezoom', 'zoom');
-      btns[reponse - 1].classList.replace('dezoom', 'zoom');
+      for (const btn of btns) {
+        if (btn === boutonChoisi || btn === boutonCorrect) {
+          btn.classList.replace('dezoom', 'zoom');
+        } else {
+          btn.style.display = 'none';
+        }
+      }
       setdiplayBtnSuivant(true);
     }, 200);
     setdiplayBtnValider(false);
@@ -186,12 +204,15 @@ function Quizz(props) {
       setDisplayQuizz(false);
       setDisplayNote(true);
     } else {
-      skew.className = 'skew';
+      skewRef.current.className = 'skew';
       setcountQuestion((count) => count + 1);
       setdiplayBtnSuivant(false);
 
-      btns.forEach((btn) => (btn.className = 'choice'));
-      btns.forEach((btn) => (btn.style.display = ''));
+      const interfaceDiv = interfaceRef.current;
+      interfaceDiv.querySelectorAll('.choice').forEach((btn) => {
+        btn.className = 'choice';
+        btn.style.display = '';
+      });
 
       interfaceDiv.classList.replace('slideIn', 'slideOut');
 
@@ -211,21 +232,29 @@ function Quizz(props) {
 
   /***RENDU JSX***/
   return (
-    <div className='Quizz' style={{ backgroundImage: `url(${background[theme]}` }}>
+    <div className='Quizz' style={{ backgroundImage: `url(${background[theme]})` }}>
       {loader && <Loader />}
-      <Speaker toggleMute={toggleMute} mute={mute} />
       {displayNotes && (
-        <Notes score={score} maxQuestions={maxQuestions} params={props.match.params} />
+        <Notes
+          score={score}
+          maxQuestions={maxQuestions}
+          erreurs={erreurs}
+          params={props.match.params}
+        />
       )}
+      <Speaker toggleMute={toggleMute} mute={mute} />
 
-      {displayQuizz && state.length > 1 && (
+      {!loader && maxQuestions === 0 && (
+        <p role='status'>Aucune question disponible pour ce niveau.</p>
+      )}
+      {!loader && displayQuizz && questionCourante && (
         <>
           <div className='etat'>
             <div>
               <div className='score'>
                 {score}/{maxQuestions}
               </div>
-              <div className='skew'>{skewText}</div>
+              <div className='skew' ref={skewRef}>{skewText}</div>
             </div>
 
             <div className='skews'>
@@ -234,7 +263,7 @@ function Quizz(props) {
             </div>
           </div>
 
-          <div className='interfaceDiv slideIn'>
+          <div className='interfaceDiv slideIn' ref={interfaceRef}>
             <fieldset>
               <legend>
                 Question {countQuestion + 1}/{maxQuestions}
