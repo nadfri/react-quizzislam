@@ -7,30 +7,33 @@ import { CLASSEMENT, CLASSEMENT_ID, TOP } from '../../utils/constants';
 import './Classement.scss';
 
 function Classement() {
-  const [classement, setClassement] = useState([]);
-  const [loader, setLoader] = useState(false);
+  const [classement, setClassement] = useState(null);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    setLoader(true);
-    //Chargement du Classement
     db.collection(CLASSEMENT)
       .doc(CLASSEMENT_ID)
       .get()
       .then((doc) => {
-        setClassement(doc.data().classement);
-        setLoader(false);
+        const entries = doc.data()?.classement;
+        if (!Array.isArray(entries)) {
+          throw new Error('Données de classement manquantes ou invalides.');
+        }
+        setClassement(entries);
       })
       .catch((err) => {
-        console.log(err);
-        setLoader(false);
+        console.error('Impossible de charger le classement :', err);
+        setLoadError(true);
       });
   }, []);
 
   return (
     <>
       <ScrollTop />
-      {loader ? (
-        <Loader />
+      {loadError ? (
+        <p role='alert'>Impossible de charger le classement. Réessaie plus tard.</p>
+      ) : classement === null ? (
+        <Loader withBackdrop={false} />
       ) : (
         <div className='Classement'>
           <h1>TOP {TOP}</h1>

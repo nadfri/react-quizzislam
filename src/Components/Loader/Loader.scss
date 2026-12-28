@@ -10,3 +10,8 @@
 	align-items: center;
 	justify-content: center;
 }
+
+.Loader--transparent {
+	background-color: transparent;
+	pointer-events: none;
+}

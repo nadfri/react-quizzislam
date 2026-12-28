@@ -2,9 +2,9 @@ import React from 'react';
 import loading from './loading.svg';
 import './Loader.scss';
 
-function Loader() {
+function Loader({ withBackdrop = true }) {
 	return (
-		<div className='Loader'>
+		<div className={withBackdrop ? 'Loader' : 'Loader Loader--transparent'}>
 			<img src={loading} alt='loader' />
 		</div>
 	);
