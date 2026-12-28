@@ -1,11 +1,31 @@
 .App {
+	--app-width: 800px;
+	--app-border-size: 0px;
+	--app-header-size: calc(3rem + env(safe-area-inset-top, 0px));
+	--app-nav-size: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+	--app-viewport: 100vh;
+
+	@supports (height: 100dvh) {
+		--app-viewport: 100dvh;
+	}
+
 	position: relative;
-	height: 100%;
-	max-width: 800px;
+	display: grid;
+	grid-template-rows: auto 1fr;
+	min-block-size: var(--app-viewport);
+	max-inline-size: var(--app-width);
 	margin: auto;
 	text-align: center;
-	//display: flex;
-	//flex-direction: column;
+}
+
+.App-content {
+	display: grid;
+	min-inline-size: 0;
+
+	> :where(:not(.Loader, .ScrollTop)) {
+		min-inline-size: 0;
+		padding-block-end: calc(var(--app-nav-size) + var(--app-page-end-space, 0px));
+	}
 }
 
 .PwaButton {
@@ -18,8 +38,8 @@
 
 @media screen and (min-width: 800px) {
 	.App {
-		border-left: 2px solid #f3d07b;
-		border-right: 2px solid #f3d07b;
+		--app-border-size: 2px;
+		border-inline: var(--app-border-size) solid #f3d07b;
 		box-shadow: 0 0 10px 3px black;
 	}
 

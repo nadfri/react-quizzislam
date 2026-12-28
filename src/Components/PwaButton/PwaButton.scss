@@ -1,6 +1,6 @@
 .PwaButton {
     position: fixed;
-    bottom: 10%;
+    bottom: calc(var(--app-nav-size) + 0.75rem);
     left: 50%;
     height: 85px;
     width: 95%;

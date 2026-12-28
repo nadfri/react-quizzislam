@@ -58,45 +58,47 @@ function App() {
 
         {/* Main Content */}
         <PwaButton />
-        <Switch>
-          <Route exact path='/' component={Home} />
+        <main className='App-content'>
+          <Switch>
+            <Route exact path='/' component={Home} />
 
-          <Route exact path='/competition' component={Competition} />
+            <Route exact path='/competition' component={Competition} />
 
-          <Route exact path='/entrainement' component={Entrainement} />
-          <Route exact path='/entrainement/quizz/:theme' component={Niveau} />
-          <Route exact path='/entrainement/quizz/:theme/:niveau' component={Quizz} />
+            <Route exact path='/entrainement' component={Entrainement} />
+            <Route exact path='/entrainement/quizz/:theme' component={Niveau} />
+            <Route exact path='/entrainement/quizz/:theme/:niveau' component={Quizz} />
 
-          <Route exact path='/classement' component={Classement} />
+            <Route exact path='/classement' component={Classement} />
 
-          <Route exact path='/connexion' component={Connexion} />
+            <Route exact path='/connexion' component={Connexion} />
 
-          <Route exact path='/settings' component={Settings} />
-          <Route exact path='/settings/signalement' component={Signalement} />
-          <Route exact path='/settings/forget' component={Forget} />
-          <Route exact path='/settings/apropos' component={Apropos} />
+            <Route exact path='/settings' component={Settings} />
+            <Route exact path='/settings/signalement' component={Signalement} />
+            <Route exact path='/settings/forget' component={Forget} />
+            <Route exact path='/settings/apropos' component={Apropos} />
 
-          <Route exact path='/settings/suggestion' component={Suggestion} />
-          <Route exact path='/settings/proposition' component={Proposition} />
+            <Route exact path='/settings/suggestion' component={Suggestion} />
+            <Route exact path='/settings/proposition' component={Proposition} />
 
-          <Route
-            exact
-            path='/settings/ajout'
-            render={() => (user ? <AjoutQuestions /> : <Connexion />)}
-          />
-          <Route
-            exact
-            path='/settings/list'
-            render={() => (user ? <ListQuestions /> : <Connexion />)}
-          />
-          <Route
-            exact
-            path='/settings/admin'
-            render={() => (user ? <Admin /> : <Connexion />)}
-          />
+            <Route
+              exact
+              path='/settings/ajout'
+              render={() => (user ? <AjoutQuestions /> : <Connexion />)}
+            />
+            <Route
+              exact
+              path='/settings/list'
+              render={() => (user ? <ListQuestions /> : <Connexion />)}
+            />
+            <Route
+              exact
+              path='/settings/admin'
+              render={() => (user ? <Admin /> : <Connexion />)}
+            />
 
-          <Route component={Home} />
-        </Switch>
+            <Route component={Home} />
+          </Switch>
+        </main>
 
         {/* NavBar  */}
         <NavBar />

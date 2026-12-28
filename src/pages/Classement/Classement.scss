@@ -13,9 +13,4 @@
     margin: 10px;
     font-style: italic;
   }
-
-  //Only for Safari
-  @supports (-webkit-hyphens: none) {
-    padding-bottom: 8vh;
-  }
 }

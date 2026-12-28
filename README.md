@@ -32,6 +32,8 @@ Cette application de quiz éducatif sur l'Islam permet aux utilisateurs d'approf
 - **Styling** : SCSS
 - **Déploiement** : Netlify
 
+Le [layout partagé](src/App/App.scss) définit les tailles de l’en-tête et du menu. Les pages occupent la hauteur disponible et réservent automatiquement la place du menu ; leur fond peut ainsi se prolonger jusqu’en bas de l’écran.
+
 ## 🚀 Installation et démarrage
 
 ```bash

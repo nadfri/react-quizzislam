@@ -1,6 +1,6 @@
 .Notes {
-  height: 100%;
-  overflow: hidden;
+  overflow-x: clip;
+  padding-bottom: 12px;
 
   .header {
     display: flex;

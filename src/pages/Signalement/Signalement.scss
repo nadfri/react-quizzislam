@@ -1,11 +1,12 @@
 .Signalement {
-  height: 86%;
+  --app-page-end-space: 5px;
   background-image: url('../../Backgrounds/background4.webp');
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;
   text-align: center;
-  padding: 5px;
+  padding-block-start: 5px;
+  padding-inline: 5px;
 
   h1 {
     margin: auto;

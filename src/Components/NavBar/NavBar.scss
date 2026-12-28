@@ -1,10 +1,12 @@
 .NavBar {
   position: fixed;
-  bottom: 0;
-
-  width: 100%;
-  max-width: 796px;
-  height: 8%;
+  z-index: 1;
+  inset-block-end: 0;
+  inset-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  margin-inline: auto;
+  max-inline-size: calc(var(--app-width) - 2 * var(--app-border-size));
+  block-size: var(--app-nav-size);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
 
   display: flex;
   justify-content: space-around;
@@ -14,6 +16,10 @@
   a {
     box-shadow: none;
     display: flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
   }
 
   .icon {

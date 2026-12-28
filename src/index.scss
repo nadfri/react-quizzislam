@@ -10,14 +10,9 @@ html {
   scroll-behavior: smooth;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-}
-
 body {
   margin: 0;
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   background-color: #0f0f11;
   overflow-x: hidden;
   font-family: 'Roboto Slab', serif;

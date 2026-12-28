@@ -1,6 +1,6 @@
 .Speaker {
   position: absolute;
-  bottom: 1%;
+  bottom: calc(var(--app-nav-size) + 0.25rem);
   right: 0;
   margin: 5px;
   display: flex;

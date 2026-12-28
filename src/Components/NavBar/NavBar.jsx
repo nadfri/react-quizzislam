@@ -9,15 +9,15 @@ import { FaTools } from 'react-icons/fa';
 
 function NavBar() {
   const refNav = useRef(null);
-  const scrollPosRef = useRef(0);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const isScrollingDown = window.scrollY > scrollPosRef.current;
-      const shouldHideNav = isScrollingDown && window.scrollY > 10;
+    const nav = refNav.current;
+    let previousScroll = window.scrollY;
 
-      refNav.current.classList.toggle('hidden', shouldHideNav);
-      scrollPosRef.current = window.scrollY;
+    const handleScroll = () => {
+      const position = window.scrollY;
+      nav.classList.toggle('hidden', position > previousScroll && position > 10);
+      previousScroll = position;
     };
 
     document.addEventListener('scroll', handleScroll);

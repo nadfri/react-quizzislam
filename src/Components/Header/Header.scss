@@ -2,7 +2,9 @@
   font-family: 'Spirax', cursive;
   font-style: italic;
   background-color: black;
-  height: 6%;
+  position: relative;
+  block-size: var(--app-header-size);
+  padding-block-start: env(safe-area-inset-top, 0px);
   display: flex;
   justify-content: center;
   align-items: center;
